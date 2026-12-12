@@ -111,11 +111,9 @@ public sealed partial class MainViewModel : ObservableObject
         IEnumerable<SessionInfo> filtered = visible;
         if (query.Length > 0)
         {
-            filtered = visible.Where(s =>
-                Contains(s.Name, query) ||
-                Contains(s.Id, query) ||
-                Contains(s.WorkingDirectory, query) ||
-                Contains(s.Repository, query));
+            filtered = visible.Where(s => SessionSearchMatcher.Matches(
+                new SessionSearchTarget(s.Id, s.Name, s.WorkingDirectory, s.Repository, s.Branch, s.References),
+                query));
         }
 
         Sessions = new ObservableCollection<SessionInfo>(filtered);
@@ -130,7 +128,4 @@ public sealed partial class MainViewModel : ObservableObject
             StatusText = $"{Sessions.Count} of {visible.Count} local session(s){suffix}";
         }
     }
-
-    private static bool Contains(string? source, string term) =>
-        source is not null && source.Contains(term, StringComparison.OrdinalIgnoreCase);
 }

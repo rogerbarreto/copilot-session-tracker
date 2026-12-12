@@ -47,7 +47,7 @@
                           IsActive="{x:Bind ViewModel.IsLoading, Mode=OneWay}" />
 
             <TextBox Grid.Column="2"
-                     PlaceholderText="Search by name, id, working directory or repository…"
+                     PlaceholderText="Search by name, id, branch, directory, repo, PR/issue # or URL…"
                      Text="{x:Bind ViewModel.SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
 
             <TextBlock Grid.Column="3" VerticalAlignment="Center"
@@ -118,6 +118,11 @@
                                 <TextBlock Text="{x:Bind WorkingDirectoryDisplay}"
                                            Style="{ThemeResource CaptionTextBlockStyle}"
                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                           TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                                <TextBlock Text="{x:Bind ReferencesDisplay}"
+                                           Visibility="{x:Bind ReferencesVisibility}"
+                                           Style="{ThemeResource CaptionTextBlockStyle}"
+                                           Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
                                            TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
                             </StackPanel>
 

@@ -331,11 +331,27 @@ public sealed partial class MainWindow : Window
             grid.Children.Add(valueBlock);
         }
 
-        AddRow(0, "Session id", session.Id);
-        AddRow(1, "Directory", session.WorkingDirectoryDisplay);
-        AddRow(2, "Created", session.CreatedDisplay);
-        AddRow(3, "Last activity", session.LastActivityDisplay);
-        AddRow(4, "Turns", session.TurnCount.ToString());
+        var row = 0;
+        AddRow(row++, "Session id", session.Id);
+        AddRow(row++, "Directory", session.WorkingDirectoryDisplay);
+        if (!string.IsNullOrWhiteSpace(session.Repository))
+        {
+            AddRow(row++, "Repository", session.Repository!);
+        }
+
+        if (!string.IsNullOrWhiteSpace(session.Branch))
+        {
+            AddRow(row++, "Branch", session.Branch!);
+        }
+
+        if (session.HasReferences)
+        {
+            AddRow(row++, "PRs / Issues", session.ReferencesFullDisplay);
+        }
+
+        AddRow(row++, "Created", session.CreatedDisplay);
+        AddRow(row++, "Last activity", session.LastActivityDisplay);
+        AddRow(row++, "Turns", session.TurnCount.ToString());
 
         return grid;
     }

@@ -19,6 +19,7 @@ public sealed class SessionStore
     private readonly string _copilotRoot;
     private readonly string _sessionStateDir;
     private readonly string _dbPath;
+    private readonly SessionReferenceCache _referenceCache;
 
     public SessionStore()
     {
@@ -26,6 +27,10 @@ public sealed class SessionStore
             Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".copilot");
         _sessionStateDir = Path.Combine(_copilotRoot, "session-state");
         _dbPath = Path.Combine(_copilotRoot, "session-store.db");
+        _referenceCache = new SessionReferenceCache(Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "CopilotSessionTracker",
+            "session-refs-cache.json"));
     }
 
     public bool DatabaseExists => File.Exists(_dbPath);
@@ -43,7 +48,18 @@ public sealed class SessionStore
             return Array.Empty<SessionInfo>();
         }
 
-        var fromDb = LoadFromDatabase(localIds);
+        IReadOnlyDictionary<string, IReadOnlyList<SessionReference>> referencesBySession;
+        try
+        {
+            referencesBySession = _referenceCache.Sync(_sessionStateDir, localIds);
+        }
+        catch (Exception)
+        {
+            // Reference indexing is best-effort and must never block listing sessions.
+            referencesBySession = new Dictionary<string, IReadOnlyList<SessionReference>>();
+        }
+
+        var fromDb = LoadFromDatabase(localIds, referencesBySession);
 
         var results = new List<SessionInfo>(localIds.Count);
         foreach (var id in localIds)
@@ -55,7 +71,7 @@ public sealed class SessionStore
             else
             {
                 // Folder without a database row (e.g. a brand-new session) — read workspace.yaml.
-                results.Add(LoadFromWorkspaceYaml(id));
+                results.Add(LoadFromWorkspaceYaml(id, GetReferences(referencesBySession, id)));
             }
         }
 
@@ -133,7 +149,9 @@ public sealed class SessionStore
     private static bool IsResumableSession(string folderPath) =>
         File.Exists(Path.Combine(folderPath, "events.jsonl"));
 
-    private Dictionary<string, SessionInfo> LoadFromDatabase(IReadOnlyCollection<string> localIds)
+    private Dictionary<string, SessionInfo> LoadFromDatabase(
+        IReadOnlyCollection<string> localIds,
+        IReadOnlyDictionary<string, IReadOnlyList<SessionReference>> referencesBySession)
     {
         var map = new Dictionary<string, SessionInfo>(StringComparer.OrdinalIgnoreCase);
         if (!DatabaseExists)
@@ -179,6 +197,7 @@ public sealed class SessionStore
                 UpdatedAt = ParseTimestamp(FirstNonEmpty(workspace.UpdatedAt, reader.IsDBNull(6) ? null : reader.GetString(6))),
                 LastInteractionAt = stats.LastTimestamp,
                 TurnCount = stats.Count,
+                References = GetReferences(referencesBySession, id),
             };
         }
 
@@ -206,7 +225,7 @@ public sealed class SessionStore
         return stats;
     }
 
-    private SessionInfo LoadFromWorkspaceYaml(string id)
+    private SessionInfo LoadFromWorkspaceYaml(string id, IReadOnlyList<SessionReference> references)
     {
         var workspace = ReadWorkspaceYaml(id);
 
@@ -220,8 +239,16 @@ public sealed class SessionStore
             CreatedAt = ParseTimestamp(workspace.CreatedAt),
             UpdatedAt = ParseTimestamp(workspace.UpdatedAt),
             TurnCount = 0,
+            References = references,
         };
     }
+
+    private static IReadOnlyList<SessionReference> GetReferences(
+        IReadOnlyDictionary<string, IReadOnlyList<SessionReference>> referencesBySession,
+        string sessionId) =>
+        referencesBySession.TryGetValue(sessionId, out var refs)
+            ? refs
+            : Array.Empty<SessionReference>();
 
     private WorkspaceMetadata ReadWorkspaceYaml(string id) =>
         WorkspaceYamlReader.ReadFromSessionFolder(_sessionStateDir, id);
