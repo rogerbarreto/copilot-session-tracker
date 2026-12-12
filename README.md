@@ -45,10 +45,16 @@ the app filters them out.
   (`--prefer-version` pins the CLI version the terminal launches; drop it or change the
   version as needed. Use **Reset to default** in Settings to restore it.)
 
-- **Peek** button — a quick look at a session without opening it: **created** /
-  **last-activity** timestamps, the number of turns, and the **last 5 user → assistant
-  round trips**.
-- **Search** box to filter by name, id, working directory or repository.
+- **Peek** button — a quick look at a session without opening it: repository, branch,
+  linked PRs/issues, **created** / **last-activity** timestamps, the number of turns,
+  and the **last 5 user → assistant round trips**.
+- **Search** box to filter by name, id, branch, working directory, repository, or linked
+  GitHub pull requests and issues (supports `#1234`, `pr:1234`, `issue:1234`, `has:pr`,
+  `has:issue`, `owner/repo#1234`, multi-word queries, and pasted GitHub PR/issue URLs).
+  PR and issue links are extracted from each session's `events.jsonl` and cached locally
+  with the last processed line/byte offset in
+  `%LOCALAPPDATA%\CopilotSessionTracker\session-refs-cache.json`, so untouched sessions
+  are skipped and updated sessions only parse newly appended lines.
 - **Ignore working directories** — in the **Settings** dialog you can list working
   directories (one path per line) whose sessions should be **hidden** from the list. A
   session is hidden when its working directory equals, or lives under, any listed path.
@@ -172,26 +178,33 @@ See [CHANGELOG.md](CHANGELOG.md) for release notes per version.
 
 ```text
 src/CopilotSessionTracker.Core/
-  SessionNameResolver.cs     Display-name logic shared with tests
-  SessionDirectoryFilter.cs  Ignore-list path matching shared with tests
-  WorkspaceYamlReader.cs     Reads flat workspace.yaml metadata
+  SessionNameResolver.cs             Display-name logic shared with tests
+  SessionDirectoryFilter.cs          Ignore-list path matching shared with tests
+  SessionReference.cs                Normalized PR/issue reference model
+  SessionEventReferenceExtractor.cs  Extracts PR/issue references from events.jsonl lines
+  SessionReferenceCache.cs           Incremental line/offset-tracked PR/issue cache
+  SessionSearchMatcher.cs            Search query matching (metadata, branch, PR/issue, URLs)
+  WorkspaceYamlReader.cs             Reads flat workspace.yaml metadata
 src/CopilotSessionTracker/
-  App.xaml(.cs)              Application entry point
-  MainWindow.xaml(.cs)       Session table + Peek dialog
-  Models/                    SessionInfo, ConversationTurn
+  App.xaml(.cs)                      Application entry point
+  MainWindow.xaml(.cs)               Session table + Peek dialog
+  Models/                            SessionInfo, ConversationTurn
   Services/
-    SessionStore.cs          Reads session-state folders + session-store.db
-    DatabaseSnapshot.cs      Safe read-only snapshot of the live SQLite DB
-    TerminalLauncher.cs      Runs the configurable command template in a terminal
-    AppSettings.cs           Persists command template + ignored dirs (LOCALAPPDATA JSON)
+    SessionStore.cs                  Reads session-state folders + session-store.db + ref cache
+    DatabaseSnapshot.cs              Safe read-only snapshot of the live SQLite DB
+    TerminalLauncher.cs              Runs the configurable command template in a terminal
+    AppSettings.cs                   Persists command template + ignored dirs (LOCALAPPDATA JSON)
   ViewModels/MainViewModel.cs
 tests/CopilotSessionTracker.Tests/
   SessionNameResolverTests.cs
   SessionDirectoryFilterTests.cs
+  SessionEventReferenceExtractorTests.cs
+  SessionReferenceCacheTests.cs
+  SessionSearchMatcherTests.cs
   WorkspaceYamlReaderTests.cs
 scripts/
   publish.ps1
   build-installer.ps1
-  signing/                   Certificate check + signtool helpers
-installer.iss                Inno Setup installer definition
+  signing/                           Certificate check + signtool helpers
+installer.iss                        Inno Setup installer definition
 ```
