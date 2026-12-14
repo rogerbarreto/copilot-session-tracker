@@ -5,10 +5,33 @@ All notable changes to Copilot Session Tracker are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
-## [1.1.0] - Unreleased
+## [1.2.0] - Unreleased
 
-GitHub Release will be published as **v1.1.0** after this branch is merged and the
+GitHub Release will be published as **v1.2.0** after this branch is merged and the
 signed release workflow runs on the self-hosted runner.
+
+### Added
+
+- **Incremental PR and issue reference cache** in
+  `%LOCALAPPDATA%\CopilotSessionTracker\session-refs-cache.json`: extracts GitHub pull
+  request and issue links from each session's `events.jsonl` while recording the last
+  processed line number, byte offset, and line fingerprint so untouched sessions are
+  skipped and active sessions parse only newly appended lines.
+- **Expanded session search** (`SessionSearchMatcher`): matches branch names and linked
+  PR/issue references in addition to session name, id, working directory, and repository.
+  Supports `#1234`, `pr:1234`, `issue:1234`, `has:pr`, `has:issue`, `owner/repo#1234`,
+  multi-word AND queries, and pasted GitHub PR or issue URLs.
+- **Linked PR/issue display**: surfaces extracted pull request and issue references in
+  the session row, row tooltip (with branch), and Peek metadata panel (with repository
+  and branch).
+- Unit tests covering reference extraction, incremental caching, rewrite fallback,
+  incomplete trailing lines, pruning, and search query matching.
+
+### Changed
+
+- App and installer version bumped to **1.2.0**.
+
+## [1.1.0] - 2026-07-24
 
 ### Added
 
@@ -37,5 +60,6 @@ signed release workflow runs on the self-hosted runner.
 - Peek dialog for recent conversation turns.
 - Search, refresh, signed installer and portable ZIP via release pipeline.
 
-[1.1.0]: https://github.com/rogerbarreto/copilot-session-tracker/compare/v1.0.0...HEAD
+[1.2.0]: https://github.com/rogerbarreto/copilot-session-tracker/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/rogerbarreto/copilot-session-tracker/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/rogerbarreto/copilot-session-tracker/releases/tag/v1.0.0
