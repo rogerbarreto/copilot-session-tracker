@@ -31,6 +31,12 @@ signed release workflow runs on the self-hosted runner.
 
 - App and installer version bumped to **1.2.0**.
 
+### Fixed
+
+- Release signing now pins the code-signing certificate by thumbprint instead of
+  `signtool /a`, which could pick an unrelated self-signed certificate, and verifies
+  each signature after signing.
+
 ## [1.1.0] - 2026-07-24
 
 ### Added
